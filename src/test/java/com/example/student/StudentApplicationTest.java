@@ -11,6 +11,7 @@ import com.example.student.dto.user.UserResponseList;
 import com.example.student.model.Role;
 import com.example.student.repository.UserRepository;
 import com.example.student.service.UserService;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,9 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
         "spring.datasource.password=",
         "spring.datasource.hikari.schema=PUBLIC",
         "spring.datasource.hikari.connection-init-sql=SELECT 1",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.jpa.hibernate.ddl-auto=validate",
+        "spring.flyway.default-schema=PUBLIC",
+        "spring.flyway.schemas=PUBLIC",
         "JWT_SECRET=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
 })
 class StudentApplicationTest {
@@ -43,6 +46,8 @@ class StudentApplicationTest {
 
     @LocalServerPort
     private int port;
+    @Autowired
+    private Flyway flyway;
     @Autowired
     private UserService userService;
     @Autowired
@@ -57,6 +62,12 @@ class StudentApplicationTest {
         for (Role role : Role.values()) {
             assertThat(userService.register(new UserRequest(email(role), PASSWORD, Set.of(role)))).isTrue();
         }
+    }
+
+    @Test
+    void migrationIsAppliedOnce() {
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+        assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
 
     @Test

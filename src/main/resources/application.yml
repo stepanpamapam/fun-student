@@ -7,12 +7,14 @@ spring:
   application:
     name: student
   jpa:
-    hibernate.ddl-auto: update
+    hibernate.ddl-auto: validate
+  flyway:
+    default-schema: students_schema
+    schemas: students_schema
   datasource:
     url: jdbc:postgresql://localhost:5432/students_db
     username: postgres
     password: ${DB_PASSWORD:}
     hikari:
       schema: students_schema
-      connection-init-sql: CREATE SCHEMA IF NOT EXISTS students_schema;
       connection-timeout: 10000
