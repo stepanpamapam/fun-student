@@ -2,15 +2,17 @@ package com.example.student.controller;
 
 import com.example.student.dto.*;
 import com.example.student.service.StudentService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Студенты", description = "Просмотр для ADMIN и TEACHER, изменения для ADMIN")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/student")
-@Slf4j
 public class StudentController {
     private final StudentService studentService;
 

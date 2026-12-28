@@ -65,6 +65,19 @@ class StudentApplicationTest {
     }
 
     @Test
+    void swaggerDocumentsPublicLoginAndProtectedOperations() throws Exception {
+        assertThat(send("GET", "/swagger-ui/index.html", null, null).statusCode()).isEqualTo(200);
+        var response = send("GET", "/v3/api-docs", null, null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        var spec = json.readTree(response.body());
+        assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asString()).isEqualTo("bearer");
+        var paths = spec.path("paths");
+        assertThat(paths.path("/api/v1/auth/login").has("post")).isTrue();
+        assertThat(paths.path(STUDENTS).at("/get/security/0").has("bearerAuth")).isTrue();
+        assertThat(paths.path(USERS + "/{id}").at("/put/parameters/0/name").asString()).isEqualTo("id");
+    }
+
+    @Test
     void migrationIsAppliedOnce() {
         assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
@@ -122,13 +135,16 @@ class StudentApplicationTest {
         assertThat(user.getRoles()).containsExactly(Role.TEACHER);
 
         String path = USERS + "/" + user.getId();
-        assertThat(send("PUT", path, token, json.writeValueAsString(
-                new UserRequest(account, null, Set.of(Role.ADMIN)))).statusCode()).isEqualTo(200);
+        String updatedEmail = "updated@example.test";
+        var updated = send("PUT", path, token, json.writeValueAsString(
+                new UserRequest(updatedEmail, null, Set.of(Role.ADMIN))));
+        assertThat(updated.statusCode()).isEqualTo(200);
+        assertThat(json.readValue(updated.body(), UserResponse.class).getEmail()).isEqualTo(updatedEmail);
         var list = send("GET", USERS, token, null);
         assertThat(json.readValue(list.body(), UserResponseList.class).getResponses())
                 .anyMatch(entry -> entry.getId() == user.getId() && entry.getRoles().equals(Set.of(Role.ADMIN)));
         assertThat(send("DELETE", path, token, null).statusCode()).isEqualTo(200);
-        assertThat(userService.existsByEmail(account)).isFalse();
+        assertThat(userService.existsByEmail(updatedEmail)).isFalse();
     }
 
     @Test
